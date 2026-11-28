@@ -63,3 +63,55 @@ jobs:
       - shell: bash
         run: |
           test "${{ steps.tripwire.outputs.fail }}" = "3" || { echo "expected 3 known failures, got ${{ steps.tripwire.outputs.fail }}"; exit 1; }
+
+  self-test-replay:
+    # Same proof as self-test above, for the replay harness: the real reference
+    # indexer from stellar-tripwire's own repo, not a stub, run against the
+    # replay/ corpus stellar-tripwire-corpus now publishes.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: fetch the reference JS indexer
+        shell: bash
+        run: |
+          git clone --quiet --depth 1 https://github.com/Protocol-Nok/stellar-tripwire "$RUNNER_TEMP/tool"
+          cp -r "$RUNNER_TEMP/tool/replay/reference-js" ./ref-indexer
+          cd ref-indexer && npm install --no-audit --no-fund --silent
+      - name: run stellar-tripwire's replay harness against the correct indexer
+        id: tripwire
+        uses: ./
+        with:
+          replay-adapter: "node ref-indexer/good-indexer.mjs"
+      - shell: bash
+        run: |
+          echo "pass=${{ steps.tripwire.outputs.replay-pass }} dropped=${{ steps.tripwire.outputs.replay-dropped }} missing=${{ steps.tripwire.outputs.replay-missing }}"
+          test "${{ steps.tripwire.outputs.replay-dropped }}" = "0"
+          test "${{ steps.tripwire.outputs.replay-missing }}" = "0"
+
+  self-test-replay-detects-a-known-bug:
+    # Proof the replay side can fail too: the deliberately broken reference
+    # indexer, which reproduces wallet-backend#716 and #731 at once.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - shell: bash
+        run: |
+          git clone --quiet --depth 1 https://github.com/Protocol-Nok/stellar-tripwire "$RUNNER_TEMP/tool"
+          cp -r "$RUNNER_TEMP/tool/replay/reference-js" ./ref-indexer
+          cd ref-indexer && npm install --no-audit --no-fund --silent
+      - id: tripwire
+        uses: ./
+        continue-on-error: true
+        with:
+          replay-adapter: "node ref-indexer/broken-indexer.mjs"
+      - shell: bash
+        run: |
+          test "${{ steps.tripwire.outputs.replay-dropped }}" = "2" || { echo "expected 2 known drops, got ${{ steps.tripwire.outputs.replay-dropped }}"; exit 1; }

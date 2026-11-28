@@ -7,12 +7,17 @@ branding:
 
 inputs:
   adapter:
-    description: "Shell command that runs your adapter (docs/adapter-protocol.md in stellar-tripwire). The corpus directory is appended as its last argument."
-    required: true
+    description: "Shell command that runs your SDK adapter (docs/adapter-protocol.md in stellar-tripwire). The corpus directory is appended as its last argument. Leave unset to skip this check -- at least one of `adapter` or `replay-adapter` must be set."
+    required: false
+    default: ""
+  replay-adapter:
+    description: "Shell command that runs your indexer adapter against the replay corpus (docs/replay-protocol.md in stellar-tripwire). The replay corpus directory is appended as its last argument. Leave unset to skip this check."
+    required: false
+    default: ""
   tripwire-version:
     description: "stellar-tripwire release tag providing the tripwire binary."
     required: false
-    default: "v0.1.5"
+    default: "v0.1.6"
   corpus-ref:
     description: "Git ref of stellar-tripwire-corpus to check out."
     required: false
@@ -24,18 +29,35 @@ inputs:
 
 outputs:
   pass:
-    description: "Number of checks that passed."
+    description: "Number of SDK checks that passed. Empty if `adapter` wasn't set."
     value: ${{ steps.run.outputs.pass }}
   fail:
-    description: "Number of checks that failed."
+    description: "Number of SDK checks that failed. Empty if `adapter` wasn't set."
     value: ${{ steps.run.outputs.fail }}
   unsupported:
-    description: "Number of checks the adapter did not report."
+    description: "Number of SDK checks the adapter did not report. Empty if `adapter` wasn't set."
     value: ${{ steps.run.outputs.unsupported }}
+  replay-pass:
+    description: "Number of replay observations that passed. Empty if `replay-adapter` wasn't set."
+    value: ${{ steps.run-replay.outputs.pass }}
+  replay-dropped:
+    description: "Number of replay observations the indexer processed the ledger for but didn't report. Empty if `replay-adapter` wasn't set."
+    value: ${{ steps.run-replay.outputs.dropped }}
+  replay-missing:
+    description: "Number of replay observations for a ledger the indexer reported nothing for at all. Empty if `replay-adapter` wasn't set."
+    value: ${{ steps.run-replay.outputs.missing }}
 
 runs:
   using: "composite"
   steps:
+    - name: require at least one adapter
+      shell: bash
+      run: |
+        if [ -z "${{ inputs.adapter }}" ] && [ -z "${{ inputs.replay-adapter }}" ]; then
+          echo "::error::set at least one of \`adapter\` or \`replay-adapter\`"
+          exit 1
+        fi
+
     - name: resolve platform
       id: platform
       shell: bash
@@ -82,6 +104,7 @@ runs:
 
     - name: run
       id: run
+      if: inputs.adapter != ''
       shell: bash
       run: |
         set -euo pipefail
@@ -102,3 +125,23 @@ runs:
           echo "::error::$unsupported check(s) unsupported and fail-on-unsupported is true"
           exit 1
         fi
+
+    - name: run replay
+      id: run-replay
+      if: inputs.replay-adapter != ''
+      shell: bash
+      run: |
+        set -euo pipefail
+        out="$RUNNER_TEMP/tripwire-replay-result.json"
+        status=0
+        tripwire replay run "$RUNNER_TEMP/tripwire-corpus/replay" --json -- ${{ inputs.replay-adapter }} > "$out" || status=$?
+
+        pass=$(jq '.pass' "$out"); dropped=$(jq '.dropped' "$out"); missing=$(jq '.missing' "$out")
+        echo "pass=$pass" >> "$GITHUB_OUTPUT"
+        echo "dropped=$dropped" >> "$GITHUB_OUTPUT"
+        echo "missing=$missing" >> "$GITHUB_OUTPUT"
+
+        jq -r '.results[] | "\(.status | ascii_upcase)  \(.ledger) / \(.observation)" + (if .detail != "" then "\n        \(.detail)" else "" end)' "$out"
+        echo "$pass passed, $dropped dropped, $missing missing"
+
+        if [ "$status" -ne 0 ]; then exit "$status"; fi

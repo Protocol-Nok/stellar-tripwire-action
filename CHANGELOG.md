@@ -41,3 +41,25 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   used `v0.1.4` or earlier and would now construct an invalid command line
   against a `v0.1.5+` binary. See stellar-tripwire's changelog for why the
   CLI changed.
+
+## Note (5)
+
+- Added `replay-adapter`: runs `tripwire replay run` against an *indexer*
+  adapter and the `replay/` corpus `stellar-tripwire-corpus` now publishes,
+  reporting `replay-pass`/`replay-dropped`/`replay-missing`. `adapter` is no
+  longer `required` — at least one of `adapter` or `replay-adapter` must be
+  set, checked explicitly with a clear error, rather than left to fail
+  confusingly later. Existing workflows that already set `adapter` are
+  unaffected. Two new self-test jobs prove this the same way the SDK side
+  already was: the real reference indexers from `stellar-tripwire`'s
+  `replay/reference-js/`, not stubs, one correct and one deliberately
+  broken.
+- Bumped the default `tripwire-version` to `v0.1.6`, which first ships the
+  replay harness `replay-adapter` depends on. Also required, in that sense
+  — `replay-adapter` does nothing useful against an older binary that has
+  no `replay` subcommand at all.
+- Fixed the README's usage examples, which referenced
+  `Protocol-Nok/stellar-tripwire-action@v1` — a tag that has never existed
+  in this repo (no release has ever been tagged here; the self-tests only
+  ever exercise `uses: ./`, a local path, so nothing had caught this).
+  Pointed at `@main` instead until a real release is tagged.
