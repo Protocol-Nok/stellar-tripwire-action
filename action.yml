@@ -90,7 +90,12 @@ runs:
         if [ "${{ steps.platform.outputs.ext }}" = "tar.gz" ]; then
           tar xzf "$asset"
         else
-          unzip -o "$asset"
+          # Not `unzip`: Git for Windows' bundled Git Bash no longer ships it on
+          # PATH as of some recent windows-latest image (this broke a clean CI
+          # run from a month earlier with no code change here -- see CHANGELOG).
+          # `tar` on all three platforms is bsdtar/libarchive-based and reads
+          # zip natively, so one tool covers both archive formats.
+          tar xf "$asset"
         fi
         bin_dir="$dir/tripwire-${{ steps.platform.outputs.target }}"
         echo "$bin_dir" >> "$GITHUB_PATH"

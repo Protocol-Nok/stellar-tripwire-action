@@ -66,6 +66,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   ever exercise `uses: ./`, a local path, so nothing had caught this).
   Pointed at `@main` instead until a real release is tagged.
 
+## Note (7)
+
+- Fixed Windows: the download step called `unzip` to extract the release
+  zip, which stopped being on `windows-latest`'s Git Bash `PATH` at some
+  point after this repo's last passing Windows run (a month earlier, same
+  code, same step, clean pass -- not anything this repo changed). Replaced
+  with `tar xf`, which reads zip natively (bsdtar/libarchive, bundled with
+  Git for Windows the same way `tar xzf` already relied on for tar.gz) and
+  needs no extra tool on any of the three platforms. Caught by this v1 cut's
+  own CI run on real `windows-latest` runners, not anticipated.
+
 ## Note (6)
 
 - Bumped the default `tripwire-version` to `v0.2.0`: **required**, not just
