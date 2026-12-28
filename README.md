@@ -18,7 +18,7 @@ is a working example.
 
 ```yaml
 - uses: actions/checkout@v4
-- uses: Protocol-Nok/stellar-tripwire-action@main
+- uses: Protocol-Nok/stellar-tripwire-action@v1
   with:
     adapter: "node ./my-adapter.mjs"
 ```
@@ -31,7 +31,7 @@ are working examples, one correct and one deliberately broken — and pass it as
 
 ```yaml
 - uses: actions/checkout@v4
-- uses: Protocol-Nok/stellar-tripwire-action@main
+- uses: Protocol-Nok/stellar-tripwire-action@v1
   with:
     replay-adapter: "node ./my-indexer.mjs"
 ```
@@ -45,7 +45,7 @@ one of the two is required.
 |---|---|---|
 | `adapter` | *(unset)* | Command that runs your SDK adapter against the root corpus. The corpus directory is appended as its last argument. |
 | `replay-adapter` | *(unset)* | Command that runs your indexer adapter against the replay corpus. The replay corpus directory is appended as its last argument. |
-| `tripwire-version` | `v0.1.6` | Release tag of `stellar-tripwire` to run. |
+| `tripwire-version` | `v0.2.0` | Release tag of `stellar-tripwire` to run. |
 | `corpus-ref` | `main` | Git ref of `stellar-tripwire-corpus` to test against. |
 | `fail-on-unsupported` | `false` | Also fail the job if any SDK check comes back `unsupported`. Doesn't apply to the replay side, which has no equivalent status. |
 
@@ -83,8 +83,20 @@ failures, proving it can actually catch something, not just pass by default.
 
 The replay side gets the same two-sided proof: one job runs the real,
 correct reference indexer and requires zero drops or misses; another runs the
-real, deliberately broken reference indexer (which reproduces
-wallet-backend#716 and #731 at once) and requires exactly the two known drops.
+real, deliberately broken reference indexer (which reproduces four bugs at
+once -- wallet-backend#716, wallet-backend#731, wallet-backend#677, and the
+pre-CAP-0067 assumption that only Soroban transactions emit events) and
+requires exactly the four known drops.
+
+## Versioning
+
+`@v1` is a floating major tag: it moves to point at the latest `v1.x.y` as
+those are cut, the same convention `actions/checkout` and most other GitHub
+Actions use. Pin an exact tag (e.g. `@v1.0.0`) instead if you need a specific
+release to never move under you. `tripwire-version` and `corpus-ref` are
+independent of this action's own version and of each other -- see the Inputs
+table above for their own defaults, and issue #6 for the compatibility
+tradeoffs of overriding either one.
 
 ## License
 

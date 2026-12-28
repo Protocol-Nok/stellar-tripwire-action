@@ -4,6 +4,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.0.0]
+
 ### Added
 - Composite action: downloads `tripwire` and the published corpus, runs an
   adapter, reports pass/fail/unsupported counts.
@@ -63,3 +65,29 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   in this repo (no release has ever been tagged here; the self-tests only
   ever exercise `uses: ./`, a local path, so nothing had caught this).
   Pointed at `@main` instead until a real release is tagged.
+
+## Note (6)
+
+- Bumped the default `tripwire-version` to `v0.2.0`: **required**, not just
+  tracking latest, and more sharply than any earlier bump in this list.
+  `stellar-tripwire-corpus@main` (this action's default `corpus-ref`) now
+  publishes a `replay/manifest.json` with two observation kinds
+  (`asset_transferred`, `transaction_participant`) that `v0.1.6`'s `tripwire`
+  binary has no variant for at all — not a wrong result, a hard parse error.
+  Verified directly: running the pinned `v0.1.6` binary against the current
+  `main` replay corpus fails with `error: unknown variant
+  "asset_transferred", expected "signer_added" or "trustline_created"`
+  before it reports anything. `v0.2.0`'s binary parses it correctly: see
+  `self-test-replay`. This is exactly the `tripwire-version`/`corpus-ref`
+  mismatch issue #6 describes, just discovered the hard way instead of
+  anticipated — both inputs are independently overridable, and a consumer
+  who pinned `tripwire-version` without also pinning `corpus-ref` would have
+  hit this the moment `stellar-tripwire-corpus@main` moved.
+- `self-test-replay-detects-a-known-bug`'s expected `replay-dropped` count
+  moved from `2` to `4`: `stellar-tripwire`'s `broken-indexer.mjs` picked up
+  two more bugs (CAP-0067 Soroban-only event collection,
+  wallet-backend#677's V0-only meta participants) against the replay
+  corpus's now four entries, up from two. Verified locally against the
+  real `v0.2.0` release binary and the real `main` corpus before pushing:
+  good indexer `5 passed, 0 dropped, 0 missing`; broken indexer
+  `1 passed, 4 dropped, 0 missing`.

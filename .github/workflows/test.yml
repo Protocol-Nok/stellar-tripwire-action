@@ -96,7 +96,9 @@ jobs:
 
   self-test-replay-detects-a-known-bug:
     # Proof the replay side can fail too: the deliberately broken reference
-    # indexer, which reproduces wallet-backend#716 and #731 at once.
+    # indexer, which reproduces four bugs at once -- wallet-backend#716, #731,
+    # #677, and the pre-CAP-0067 assumption that only Soroban transactions
+    # emit events -- against the replay corpus's four entries.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -114,4 +116,4 @@ jobs:
           replay-adapter: "node ref-indexer/broken-indexer.mjs"
       - shell: bash
         run: |
-          test "${{ steps.tripwire.outputs.replay-dropped }}" = "2" || { echo "expected 2 known drops, got ${{ steps.tripwire.outputs.replay-dropped }}"; exit 1; }
+          test "${{ steps.tripwire.outputs.replay-dropped }}" = "4" || { echo "expected 4 known drops, got ${{ steps.tripwire.outputs.replay-dropped }}"; exit 1; }

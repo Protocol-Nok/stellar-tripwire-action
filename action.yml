@@ -17,7 +17,7 @@ inputs:
   tripwire-version:
     description: "stellar-tripwire release tag providing the tripwire binary."
     required: false
-    default: "v0.1.6"
+    default: "v0.2.0"
   corpus-ref:
     description: "Git ref of stellar-tripwire-corpus to check out."
     required: false
