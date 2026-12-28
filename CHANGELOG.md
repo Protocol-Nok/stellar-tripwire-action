@@ -71,11 +71,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Fixed Windows: the download step called `unzip` to extract the release
   zip, which stopped being on `windows-latest`'s Git Bash `PATH` at some
   point after this repo's last passing Windows run (a month earlier, same
-  code, same step, clean pass -- not anything this repo changed). Replaced
-  with `tar xf`, which reads zip natively (bsdtar/libarchive, bundled with
-  Git for Windows the same way `tar xzf` already relied on for tar.gz) and
-  needs no extra tool on any of the three platforms. Caught by this v1 cut's
-  own CI run on real `windows-latest` runners, not anticipated.
+  code, same step, clean pass -- not anything this repo changed). First
+  tried `tar xf` on the theory that `tar` there is bsdtar and reads zip
+  natively; it isn't -- Git Bash's own `tar` is MSYS/GNU tar there and
+  rejected the zip outright ("This does not look like a tar archive"),
+  caught by this v1 cut's own CI on a real `windows-latest` runner. Settled
+  on PowerShell's `Expand-Archive`, which is always present on a Windows
+  runner regardless of what Git Bash ships.
 
 ## Note (6)
 

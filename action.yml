@@ -93,9 +93,14 @@ runs:
           # Not `unzip`: Git for Windows' bundled Git Bash no longer ships it on
           # PATH as of some recent windows-latest image (this broke a clean CI
           # run from a month earlier with no code change here -- see CHANGELOG).
-          # `tar` on all three platforms is bsdtar/libarchive-based and reads
-          # zip natively, so one tool covers both archive formats.
-          tar xf "$asset"
+          # Not `tar` either: Git Bash's own `tar` here is MSYS/GNU tar, which
+          # doesn't read zip at all ("This does not look like a tar archive") --
+          # it only looks like the bsdtar other environments ship. PowerShell's
+          # Expand-Archive is always present on a Windows runner and needs no
+          # extra tool; it inherits this step's cwd, so `$asset` (already a bare
+          # filename inside `$dir`) resolves the same way the tar.gz branch's
+          # relative extraction does.
+          powershell -NoProfile -Command "Expand-Archive -Path '$asset' -DestinationPath '.' -Force"
         fi
         bin_dir="$dir/tripwire-${{ steps.platform.outputs.target }}"
         echo "$bin_dir" >> "$GITHUB_PATH"
